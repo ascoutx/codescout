@@ -1,5 +1,5 @@
 /** Working name of the app: change it here (also feeds index.html and the manifest). */
-export const APP_NAME = 'Lectio';
+export const APP_NAME = 'Codescout';
 
 /**
  * Editing mode. false = strictly read-only viewer: editor is readOnly and not

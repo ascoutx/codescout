@@ -7,7 +7,7 @@ const out = `${root}public/icons/`;
 mkdirSync(out, { recursive: true });
 const logo = readFileSync(`${root}scripts/assets/logo.svg`);
 // Full-bleed, opaque (no alpha): iOS applies its own rounded mask and paints black behind transparency.
-const png = (size, name, svg = logo) => sharp(svg, { density: 384 }).resize(size, size).flatten({ background: '#16294a' }).removeAlpha().png().toFile(`${out}${name}`);
+const png = (size, name, svg = logo) => sharp(svg, { density: 384 }).resize(size, size).flatten({ background: '#ffffff' }).removeAlpha().png().toFile(`${out}${name}`);
 
 await Promise.all([
   png(180, 'apple-touch-icon-180.png'),
