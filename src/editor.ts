@@ -1,5 +1,5 @@
 import { Compartment, EditorSelection, EditorState, StateEffect, StateField, type Extension, type Range } from '@codemirror/state';
-import { Decoration, EditorView, highlightSpecialChars, keymap, lineNumbers, type DecorationSet, type ViewUpdate, ViewPlugin } from '@codemirror/view';
+import { Decoration, EditorView, gutters, highlightSpecialChars, keymap, lineNumbers, type DecorationSet, type ViewUpdate, ViewPlugin } from '@codemirror/view';
 import { codeFolding, foldGutter, foldKeymap, foldService } from '@codemirror/language';
 import { closeSearchPanel, openSearchPanel, search, searchKeymap, findNext, findPrevious } from '@codemirror/search';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
@@ -106,6 +106,9 @@ export class Editor {
   readonly view: EditorView;
   readonly hl = new HighlightClient();
   private wrapComp = new Compartment();
+  private gutterComp = new Compartment();
+  private lineNums = true;
+  private fixedGutters = true;
   private editComp = new Compartment();
   private wrap = false;
   private large = false;
@@ -132,7 +135,7 @@ export class Editor {
   private extensions(): Extension[] {
     const self = this;
     const ext: Extension[] = [
-      lineNumbers(),
+      this.gutterComp.of(this.gutterExt()),
       foldGutter({ openText: '⌄', closedText: '›' }),
       codeFolding({ placeholderText: '⋯' }),
       indentFold,
@@ -167,6 +170,16 @@ export class Editor {
     return ext;
   }
 
+  /** Line numbers on/off; `fixed` = gutter stays pinned while scrolling horizontally. */
+  private gutterExt(): Extension {
+    return [gutters({ fixed: this.fixedGutters }), this.lineNums ? lineNumbers() : []];
+  }
+  setGutters(lineNums: boolean, fixed: boolean): void {
+    this.lineNums = lineNums;
+    this.fixedGutters = fixed;
+    this.view.dispatch({ effects: this.gutterComp.reconfigure(this.gutterExt()) });
+  }
+
   createState(text: string, selection?: { anchor: number; head: number }): EditorState {
     const len = text.length;
     const sel = selection && selection.anchor <= len && selection.head <= len ? EditorSelection.single(selection.anchor, selection.head) : undefined;
@@ -179,6 +192,7 @@ export class Editor {
     this.view.dispatch({
       effects: [
         this.wrapComp.reconfigure(this.wrap ? EditorView.lineWrapping : []),
+        this.gutterComp.reconfigure(this.gutterExt()),
         ...(hasColors ? [] : [clearTokens.of(null)]),
       ],
     });

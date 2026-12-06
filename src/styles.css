@@ -172,3 +172,6 @@ input, textarea { font-size: 16px; /* >=16px: no iOS focus-zoom */ -webkit-user-
 .cm-editor .cm-search label { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 13px; }
 .cm-editor .cm-search input[type=checkbox] { width: 20px; height: 20px; }
 .cm-editor .cm-search button[name=close] { position: static !important; margin-left: auto; width: 44px; font-size: 22px; color: var(--side-fg); border: 0; background: none; }
+
+.field.sub { padding-left: 16px; }
+.field.disabled { opacity: .4; }

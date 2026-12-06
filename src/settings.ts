@@ -6,6 +6,8 @@ export interface Settings {
   fontSize: number;
   fontFamily: string;
   wrap: boolean;
+  lineNumbers: boolean;
+  fixedLineNumbers: boolean; // keep line numbers pinned during horizontal scroll
   theme: ThemeMode;
   installHintShown: boolean;
   sidebarOpen: boolean; // iPad / wide layouts
@@ -14,6 +16,8 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: 14,
   fontFamily: DEFAULT_MONO,
   wrap: false,
+  lineNumbers: true,
+  fixedLineNumbers: true,
   theme: 'system',
   installHintShown: false,
   sidebarOpen: true,

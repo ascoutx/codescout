@@ -346,6 +346,8 @@ function settingsDialog() {
     <label class="field"><span>Моноширинный шрифт</span>
       <input class="text-input" id="ff" value="${esc(settings.fontFamily)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
     <label class="field row"><span>Перенос строк</span><input type="checkbox" id="wrap" ${settings.wrap ? 'checked' : ''}></label>
+    <label class="field row"><span>Номера строк</span><input type="checkbox" id="ln" ${settings.lineNumbers ? 'checked' : ''}></label>
+    <label class="field row sub" id="ln-fixed-row"><span>Не прокручивать с текстом (закрепить)</span><input type="checkbox" id="lnf" ${settings.fixedLineNumbers ? 'checked' : ''}></label>
     <p class="muted">Размер шрифта также меняется щипком в редакторе. Режим просмотра: ${EDITING_ENABLED ? 'правка включена' : 'только чтение'}.</p>`;
   const seg = b.querySelector<HTMLElement>('.seg')!;
   const mark = () => seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.theme));
@@ -363,6 +365,17 @@ function settingsDialog() {
     setSetting('fontSize', parseFloat(fs.value));
   };
   b.querySelector<HTMLInputElement>('#ff')!.onchange = (e) => setSetting('fontFamily', (e.target as HTMLInputElement).value.trim() || settings.fontFamily);
+  const lnf = b.querySelector<HTMLInputElement>('#lnf')!;
+  const syncSub = () => {
+    lnf.disabled = !settings.lineNumbers;
+    b.querySelector('#ln-fixed-row')!.classList.toggle('disabled', !settings.lineNumbers);
+  };
+  syncSub();
+  b.querySelector<HTMLInputElement>('#ln')!.onchange = (e) => {
+    setSetting('lineNumbers', (e.target as HTMLInputElement).checked);
+    syncSub();
+  };
+  lnf.onchange = (e) => setSetting('fixedLineNumbers', (e.target as HTMLInputElement).checked);
   b.querySelector<HTMLInputElement>('#wrap')!.onchange = (e) => setSetting('wrap', (e.target as HTMLInputElement).checked);
 }
 
@@ -385,6 +398,7 @@ onSetting((k) => {
     editor.setWrap(settings.wrap);
     updateStatus();
   }
+  if (k === 'lineNumbers' || k === 'fixedLineNumbers') editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers);
   if (k === 'sidebarOpen') applySidebarState();
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => settings.theme === 'system' && applyThemeSetting());
@@ -429,6 +443,7 @@ async function boot() {
   applyThemeSetting();
   editor.setFont(settings.fontSize, settings.fontFamily);
   editor.setWrap(settings.wrap);
+  editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers);
   void requestPersistence();
   library = await listFiles();
   sidebar.render(library, null);
