@@ -76,14 +76,13 @@ input, textarea { font-size: 16px; /* >=16px: no iOS focus-zoom */ -webkit-user-
 
 .tabs { display: flex; flex: none; height: 44px; overflow-x: auto; overflow-y: hidden; background: var(--tabs-bg); border-bottom: 1px solid var(--tab-border); scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .tabs::-webkit-scrollbar { display: none; }
-.tab { position: relative; flex: none; display: flex; align-items: center; min-width: 96px; max-width: 220px; padding-left: 12px; background: var(--tab-bg); color: var(--tab-fg); border-right: 1px solid var(--tab-border); font-size: 13px; cursor: pointer; }
-.tab.active { background: var(--tab-active-bg); color: var(--tab-active-fg); }
-.tab.active::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--tab-active-border); }
-.tab-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab-dot { display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg); opacity: .8; margin: 0 2px; }
+.tab { position: relative; flex: 1 0 128px; max-width: 260px; display: flex; align-items: center; padding: 0 4px 0 0; background: color-mix(in srgb, var(--fg) 9%, var(--tabs-bg)); color: var(--fg-muted); border-right: 1px solid var(--tab-border); font-size: 14px; cursor: pointer; }
+.tab.active { background: var(--tab-active-bg); color: var(--tab-active-fg); font-weight: 600; }
+.tab-name { flex: 1; min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab-dot { display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg); opacity: .8; margin: 0 6px 0 2px; }
 .tab.dirty .tab-dot { display: block; }
-.tab-close { width: 36px; height: 44px; display: grid; place-items: center; opacity: .6; }
-.tab-close svg { width: 14px; height: 14px; }
+.tab-close { width: 40px; height: 44px; flex: none; display: grid; place-items: center; color: var(--link, var(--accent)); }
+.tab-close svg { width: 18px; height: 18px; }
 
 .editor-host { position: relative; flex: 1; min-height: 0; background: var(--bg); }
 .editor-host > .cm-editor { position: absolute; inset: 0; height: 100%; }

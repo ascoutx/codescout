@@ -19,14 +19,13 @@ export class Tabs {
         const d = el('div', `tab${t.id === active ? ' active' : ''}${t.dirty ? ' dirty' : ''}`);
         d.setAttribute('role', 'tab');
         d.title = t.path;
-        d.innerHTML = `<span class="tab-name">${esc(t.name)}</span><span class="tab-dot"></span>`;
         const x = el('button', 'tab-close', icons.close);
         x.setAttribute('aria-label', `Закрыть ${t.name}`);
         x.onclick = (e) => {
           e.stopPropagation();
           this.h.onClose(t.id);
         };
-        d.append(x);
+        d.append(x, el('span', 'tab-name', esc(t.name)), el('span', 'tab-dot'));
         d.onclick = () => this.h.onSelect(t.id);
         return d;
       }),

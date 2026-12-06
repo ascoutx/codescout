@@ -135,7 +135,7 @@ function renderTabs() {
     tabs.map((t) => ({ id: t.meta.id, name: t.meta.name, path: t.meta.path, dirty: t.dirty })),
     activeId,
   );
-  toolbar.title.textContent = activeTab()?.meta.name ?? APP_NAME;
+  toolbar.title.textContent = tabs.length ? '' : APP_NAME;
   toolbar.setDocActionsEnabled(!!activeTab());
   tabsView.root.hidden = tabs.length === 0;
 }
