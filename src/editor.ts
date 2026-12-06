@@ -305,6 +305,9 @@ export class Editor {
     const el = this.view.scrollDOM;
     let startDist = 0;
     let startSize = 0;
+    let ratio = 1;
+    let cx = 0; // pinch centre, relative to the scroller
+    let cy = 0;
     const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     el.addEventListener(
       'touchstart',
@@ -312,28 +315,64 @@ export class Editor {
         if (e.touches.length === 2) {
           startDist = dist(e.touches);
           startSize = this.fontSize;
+          ratio = 1;
+          const r = el.getBoundingClientRect();
+          cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+          cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+          el.style.transformOrigin = `${cx}px ${cy}px`;
+          el.style.willChange = 'transform';
         }
       },
       { passive: true },
     );
+    // While pinching only a GPU transform is animated (smooth); the real font size is committed on release.
     el.addEventListener(
       'touchmove',
       (e) => {
         if (e.touches.length !== 2 || !startDist) return;
         e.preventDefault();
-        const size = Math.round(Math.min(FONT_MAX, Math.max(FONT_MIN, (startSize * dist(e.touches)) / startDist)) * 2) / 2;
-        if (size !== this.fontSize) {
-          this.setFont(size, document.documentElement.style.getPropertyValue('--font-mono'));
-          this.ev.onZoom(size);
-        }
+        const size = Math.min(FONT_MAX, Math.max(FONT_MIN, (startSize * dist(e.touches)) / startDist));
+        ratio = size / startSize;
+        el.style.transform = `scale(${ratio})`;
       },
       { passive: false },
     );
-    const end = () => (startDist = 0);
+    const end = () => {
+      if (!startDist) return;
+      startDist = 0;
+      el.style.transform = '';
+      el.style.willChange = '';
+      const size = Math.round(startSize * ratio * 2) / 2;
+      if (size === this.fontSize) return;
+      const k = size / this.fontSize;
+      const x = (el.scrollLeft + cx) * k - cx;
+      const y = (el.scrollTop + cy) * k - cy;
+      this.setFont(size, document.documentElement.style.getPropertyValue('--font-mono'));
+      this.ev.onZoom(size);
+      this.view.requestMeasure();
+      requestAnimationFrame(() => {
+        el.scrollLeft = Math.max(0, x);
+        el.scrollTop = Math.max(0, y);
+      });
+    };
     el.addEventListener('touchend', end, { passive: true });
     el.addEventListener('touchcancel', end, { passive: true });
     // Safari's own page-pinch gesture
     for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, (e) => e.preventDefault());
+  }
+
+  /** Eased scroll to the top; for long distances it first jumps close, so virtualised rendering stays smooth. */
+  scrollToTop(): void {
+    const el = this.view.scrollDOM;
+    const from = Math.min(el.scrollTop, el.clientHeight * 2.5);
+    if (el.scrollTop > from) el.scrollTop = from;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / 260);
+      el.scrollTop = from * (1 - (1 - (1 - p) ** 3));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   /** In read-only mode the editor is not focusable, so move CM's (invisible) caret on tap for the status bar. */

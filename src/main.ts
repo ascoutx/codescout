@@ -522,6 +522,7 @@ function initStatusBarTapScroll() {
   document.body.append(el('div', 'scroll-spacer'));
   let touching = false;
   let timer = 0;
+  let busy = false;
   const park = () => scrollTo(0, 60);
   addEventListener('touchstart', () => (touching = true), { passive: true });
   const release = () => setTimeout(() => (touching = false), 150);
@@ -530,7 +531,13 @@ function initStatusBarTapScroll() {
   requestAnimationFrame(park);
   addEventListener('scroll', () => {
     clearTimeout(timer);
-    if (!touching && scrollY < 20) editor.view.scrollDOM.scrollTo({ top: 0, behavior: 'smooth' });
-    timer = window.setTimeout(park, 400);
+    if (!touching && !busy && scrollY < 55) {
+      busy = true; // react once per status-bar tap, on the first frame of iOS's own animation
+      editor.scrollToTop();
+    }
+    timer = window.setTimeout(() => {
+      busy = false;
+      park();
+    }, 450);
   }, { passive: true });
 }

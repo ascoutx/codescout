@@ -177,7 +177,7 @@ input, textarea { font-size: 16px; /* >=16px: no iOS focus-zoom */ -webkit-user-
 
 /* Installed app: no browser toolbar below, so keep the status bar compact */
 @media (display-mode: standalone) {
-  .statusbar { height: calc(20px + var(--sab) * .3); padding-bottom: calc(var(--sab) * .3); font-size: 11.5px; align-items: flex-start; padding-top: 3px; }
+  .statusbar { height: calc(22px + var(--sab) * .3); padding: 0 12px; font-size: 11.5px; align-items: center; }
   .doc-scroll, .doc-scroll body { height: auto; min-height: 100%; overflow-y: scroll; overscroll-behavior: none; }
   .scroll-spacer { height: calc(100dvh + 200px); pointer-events: none; }
 }
