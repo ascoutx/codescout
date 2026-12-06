@@ -13,6 +13,7 @@ export interface FileMeta {
   eol: '\n' | '\r\n';
   addedAt: number;
   openedAt: number;
+  hideRecent?: boolean; // removed from the start screen's "recent" list (file stays in the app)
 }
 export interface SessionTab {
   id: string;
@@ -69,7 +70,12 @@ export async function putText(id: string, text: string, size: number): Promise<v
 export async function touchFile(id: string): Promise<void> {
   const d = await db();
   const m = await d.get('files', id);
-  if (m) await d.put('files', { ...m, openedAt: Date.now() });
+  if (m) await d.put('files', { ...m, openedAt: Date.now(), hideRecent: false });
+}
+export async function hideFromRecent(id: string): Promise<void> {
+  const d = await db();
+  const m = await d.get('files', id);
+  if (m) await d.put('files', { ...m, hideRecent: true });
 }
 export async function deleteFile(id: string): Promise<void> {
   const d = await db();

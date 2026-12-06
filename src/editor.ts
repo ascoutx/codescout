@@ -3,7 +3,8 @@ import { Decoration, EditorView, gutters, highlightSpecialChars, keymap, lineNum
 import { codeFolding, foldGutter, foldKeymap, foldService } from '@codemirror/language';
 import { closeSearchPanel, openSearchPanel, searchPanelOpen, search, searchKeymap, findNext, findPrevious } from '@codemirror/search';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { FONT_MAX, FONT_MIN, LARGE_FILE_BYTES } from './config';
+import { FONT_BASE, FONT_MAX, FONT_MIN, LARGE_FILE_BYTES } from './config';
+import { showHud } from './ui/dialogs';
 import { editingOn } from './settings';
 import { HighlightClient } from './highlight-client';
 import type { Tok } from './highlight.worker';
@@ -334,6 +335,7 @@ export class Editor {
         const size = Math.min(FONT_MAX, Math.max(FONT_MIN, (startSize * dist(e.touches)) / startDist));
         ratio = size / startSize;
         el.style.transform = `scale(${ratio})`;
+        showHud(`${Math.round(((startSize * ratio) / FONT_BASE) * 100)}%`, 'center', 800);
       },
       { passive: false },
     );
@@ -361,15 +363,19 @@ export class Editor {
     for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, (e) => e.preventDefault());
   }
 
-  /** Eased scroll to the top; for long distances it first jumps close, so virtualised rendering stays smooth. */
-  scrollToTop(): void {
+  /** Eased scroll to the top/bottom; for long distances it first jumps close, so virtualised rendering stays smooth. */
+  scrollEdge(edge: 'top' | 'bottom'): void {
     const el = this.view.scrollDOM;
-    const from = Math.min(el.scrollTop, el.clientHeight * 2.5);
-    if (el.scrollTop > from) el.scrollTop = from;
+    const max = () => Math.max(0, el.scrollHeight - el.clientHeight);
+    const span = el.clientHeight * 2.5;
+    const from = edge === 'top' ? Math.min(el.scrollTop, span) : Math.max(el.scrollTop, max() - span);
+    el.scrollTop = from;
     const t0 = performance.now();
     const step = (t: number) => {
       const p = Math.min(1, (t - t0) / 260);
-      el.scrollTop = from * (1 - (1 - (1 - p) ** 3));
+      const k = 1 - (1 - p) ** 3; // ease-out
+      const to = edge === 'top' ? 0 : max();
+      el.scrollTop = from + (to - from) * k;
       if (p < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);

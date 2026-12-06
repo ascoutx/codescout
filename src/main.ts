@@ -6,9 +6,10 @@ import { maybeShowInstallHint } from './install-hint';
 import { langDisplayName } from './languages';
 import { initPwa, isStandalone } from './pwa';
 import { editingOn, loadSettings, onSetting, setSetting, settings } from './settings';
-import { deleteFile, getFile, getText, kvGet, kvSet, listFiles, requestPersistence, touchFile, type FileMeta, type Session } from './storage';
+import { deleteFile, getFile, getText, hideFromRecent, kvGet, kvSet, listFiles, requestPersistence, touchFile, type FileMeta, type Session } from './storage';
 import { applyTheme, resolveTheme, type ThemeMode, type ThemeName } from './themes';
-import { closeTopSheet, el, esc, openSheet, promptLine, toast } from './ui/dialogs';
+import { closeTopSheet, el, esc, openSheet, promptLine, showHud, toast } from './ui/dialogs';
+import { icons } from './ui/icons';
 import { Sidebar } from './ui/sidebar';
 import { StatusBar } from './ui/statusbar';
 import { Tabs } from './ui/tabs';
@@ -267,7 +268,7 @@ async function ingest(files: File[]) {
 }
 
 function renderWelcome() {
-  const recent = [...library].sort((a, b) => b.openedAt - a.openedAt).slice(0, 8);
+  const recent = library.filter((f) => !f.hideRecent).sort((a, b) => b.openedAt - a.openedAt).slice(0, 8);
   welcome.innerHTML = `
     <div class="welcome-inner">
       <img class="logo" src="icons/icon-192.png" alt="" width="84" height="84">
@@ -284,9 +285,18 @@ function renderWelcome() {
   actions.append(b1, b2);
   const rec = welcome.querySelector('.recent');
   for (const f of recent) {
+    const row = el('div', 'recent-row');
     const r = el('button', 'recent-item', `<span class="ri-name">${esc(f.name)}</span><span class="ri-path">${esc(f.path)}</span>`);
     r.onclick = () => void openById(f.id);
-    rec?.append(r);
+    const x = el('button', 'icon-btn recent-x', icons.close);
+    x.title = x.ariaLabel = 'Убрать из недавних';
+    x.onclick = async () => {
+      await hideFromRecent(f.id);
+      f.hideRecent = true;
+      renderWelcome();
+    };
+    row.append(r, x);
+    rec?.append(row);
   }
 }
 
@@ -467,6 +477,7 @@ async function boot() {
   applySidebarState();
   toolbar.setCopyAllVisible(settings.copyAllButton);
   applyThemeSetting();
+  settings.fontSize = Math.min(FONT_MAX, Math.max(FONT_MIN, settings.fontSize));
   editor.setFont(settings.fontSize, settings.fontFamily);
   editor.setWrap(settings.wrap);
   editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers, settings.foldGutter, settings.foldPinned);
@@ -523,17 +534,33 @@ function initStatusBarTapScroll() {
   let touching = false;
   let timer = 0;
   let busy = false;
+  let lastTop = 0;
   const park = () => scrollTo(0, 60);
   addEventListener('touchstart', () => (touching = true), { passive: true });
   const release = () => setTimeout(() => (touching = false), 150);
   addEventListener('touchend', release, { passive: true });
   addEventListener('touchcancel', release, { passive: true });
+  // The page itself must never be dragged: only real scroll containers may scroll.
+  addEventListener('touchmove', (e: TouchEvent) => {
+    if (e.touches.length > 1) return;
+    const box = (e.target as Element).closest<HTMLElement>('.cm-scroller, .welcome, .tree, .sheet-body, .qo-list, .tabs');
+    if (!box || (box.scrollHeight <= box.clientHeight + 1 && !box.matches('.cm-scroller, .tabs'))) e.preventDefault();
+  }, { passive: false });
   requestAnimationFrame(park);
   addEventListener('scroll', () => {
     clearTimeout(timer);
     if (!touching && !busy && scrollY < 55) {
       busy = true; // react once per status-bar tap, on the first frame of iOS's own animation
-      editor.scrollToTop();
+      const now = Date.now();
+      if (lastTop && now - lastTop < 5000) {
+        lastTop = 0; // second tap within 5 s goes back down
+        showHud('Bottom', 'bottom');
+        editor.scrollEdge('bottom');
+      } else {
+        lastTop = now;
+        showHud('Top', 'top');
+        editor.scrollEdge('top');
+      }
     }
     timer = window.setTimeout(() => {
       busy = false;

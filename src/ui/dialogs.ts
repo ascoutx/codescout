@@ -19,6 +19,18 @@ export function toast(msg: string, ms = 2200): void {
   toastTimer = window.setTimeout(() => toastEl?.classList.remove('show'), ms);
 }
 
+let hudEl: HTMLElement | null = null;
+let hudTimer = 0;
+/** Small dark centred label ("125%", "Top", "Bottom"), like iOS HUDs. */
+export function showHud(text: string, where: 'center' | 'top' | 'bottom' = 'center', ms = 700): void {
+  hudEl ??= document.body.appendChild(el('div', 'hud'));
+  hudEl.textContent = text;
+  hudEl.dataset.where = where;
+  hudEl.classList.add('show');
+  clearTimeout(hudTimer);
+  hudTimer = window.setTimeout(() => hudEl?.classList.remove('show'), ms);
+}
+
 export interface Sheet {
   body: HTMLElement;
   close(): void;
