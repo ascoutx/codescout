@@ -1,0 +1,29 @@
+import { registerSW } from 'virtual:pwa-register';
+import { el } from './ui/dialogs';
+
+/** Service worker with a "prompt" update flow: banner → reload on tap. */
+export function initPwa(): void {
+  if (!('serviceWorker' in navigator)) return;
+  const update = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      const bar = el('div', 'update-banner', '<span>Доступно обновление</span>');
+      const btn = el('button', 'btn primary', 'Обновить');
+      btn.onclick = () => void update(true);
+      const later = el('button', 'btn', 'Позже');
+      later.onclick = () => bar.remove();
+      bar.append(btn, later);
+      document.body.append(bar);
+    },
+    onRegisterError(e) {
+      console.warn('SW registration failed', e);
+    },
+  });
+}
+
+export function isStandalone(): boolean {
+  return (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches;
+}
+export function isIOS(): boolean {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
