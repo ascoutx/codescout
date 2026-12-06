@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { icons } from './icons';
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: string): HTMLElementTagNameMap[K] {
@@ -44,7 +45,7 @@ export function openSheet(title: string, opts: { onClose?: () => void } = {}): S
   card.setAttribute('aria-label', title);
   const head = el('div', 'sheet-head', `<span>${esc(title)}</span>`);
   const x = el('button', 'icon-btn', icons.close);
-  x.setAttribute('aria-label', 'Закрыть');
+  x.setAttribute('aria-label', t('close'));
   head.append(x);
   const body = el('div', 'sheet-body');
   card.append(head, body);
@@ -81,7 +82,7 @@ export function promptLine(title: string, label: string, onSubmit: (v: string) =
   input.placeholder = label;
   input.value = initial;
   input.enterKeyHint = 'go';
-  const go = el('button', 'btn primary', 'Перейти');
+  const go = el('button', 'btn primary', t('go'));
   s.body.append(input, go);
   const submit = () => {
     s.close();

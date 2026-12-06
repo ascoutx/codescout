@@ -1,4 +1,5 @@
 import { APP_NAME } from './config';
+import { t } from './i18n';
 import { isIOS, isStandalone } from './pwa';
 import { setSetting, settings } from './settings';
 import { el } from './ui/dialogs';
@@ -18,8 +19,8 @@ export function maybeShowInstallHint(): void {
       </g>
       <g transform="translate(88 36)" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><rect x="-8" y="-8" width="16" height="16" rx="4"/><path d="M0-3v6M-3 0h6"/></g>
     </svg>
-    <div class="hint-text"><b>Установите ${APP_NAME}</b><br>Нажмите «Поделиться» ${icons.share} → «На экран «Домой»»</div>`;
-  const ok = el('button', 'btn', 'Понятно');
+    <div class="hint-text"><b>${t('installTitle', { app: APP_NAME })}</b><br>${t('installBody', { icon: icons.share })}</div>`;
+  const ok = el('button', 'btn', t('gotIt'));
   ok.onclick = () => box.remove();
   box.append(ok);
   document.body.append(box);

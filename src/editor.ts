@@ -5,15 +5,12 @@ import { closeSearchPanel, openSearchPanel, searchPanelOpen, search, searchKeyma
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { FONT_BASE, FONT_MAX, FONT_MIN, LARGE_FILE_BYTES } from './config';
 import { showHud } from './ui/dialogs';
+import { searchPhrases } from './i18n';
 import { editingOn } from './settings';
 import { HighlightClient } from './highlight-client';
 import type { Tok } from './highlight.worker';
 
 const CHUNK = 200;
-const RU: Record<string, string> = {
-  Find: 'Найти', Replace: 'Заменить', next: '↓', previous: '↑', all: 'все', 'match case': 'Aa', regexp: 'regex', 'by word': 'слово',
-  replace: 'заменить', 'replace all': 'заменить все', close: '×', 'Go to line': 'Перейти к строке', go: 'ок',
-};
 
 /* ---------- token → decoration field ---------- */
 const addTokens = StateEffect.define<{ from: number; lines: Tok[][] }>();
@@ -145,7 +142,7 @@ export class Editor {
       indentFold,
       highlightSpecialChars(),
       search({ top: true }),
-      EditorState.phrases.of(RU),
+      EditorState.phrases.of(searchPhrases()),
       tokenField,
       this.wrapComp.of(this.wrap ? EditorView.lineWrapping : []),
       this.editComp.of([EditorView.editable.of(editingOn()), EditorState.readOnly.of(!editingOn())]),

@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n';
 import { el, esc } from './dialogs';
 import { icons } from './icons';
 
@@ -20,7 +21,7 @@ export class Tabs {
         d.setAttribute('role', 'tab');
         d.title = t.path;
         const x = el('button', 'tab-close', icons.close);
-        x.setAttribute('aria-label', `Закрыть ${t.name}`);
+        x.setAttribute('aria-label', tr('closeTab', { name: t.name }));
         x.onclick = (e) => {
           e.stopPropagation();
           this.h.onClose(t.id);

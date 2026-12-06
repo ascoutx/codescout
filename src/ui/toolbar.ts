@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { el } from './dialogs';
 import { icons } from './icons';
 
@@ -25,16 +26,16 @@ export class Toolbar {
       b.onclick = fn;
       return b;
     };
-    const menu = mk(icons.menu, 'Файлы', h.menu, 'menu-btn');
+    const menu = mk(icons.menu, t('files'), h.menu, 'menu-btn');
     const doc = [
-      mk(icons.search, 'Поиск (⌘F)', h.find),
-      mk(icons.goto, 'Перейти к строке (⌘G)', h.goto),
-      mk(icons.copy, 'Копировать выделенное', h.copySel),
-      mk(icons.copyAll, 'Копировать весь файл', h.copyAll),
+      mk(icons.search, t('search'), h.find),
+      mk(icons.goto, t('gotoLine'), h.goto),
+      mk(icons.copy, t('copySel'), h.copySel),
+      mk(icons.copyAll, t('copyAll'), h.copyAll),
     ];
     this.btns = doc;
     this.copyAllBtn = doc[3];
-    this.root.append(menu, this.title, this.extra, ...doc, mk(icons.settings, 'Настройки', h.settings));
+    this.root.append(menu, this.title, this.extra, ...doc, mk(icons.settings, t('settings'), h.settings));
   }
   setCopyAllVisible(on: boolean): void {
     this.copyAllBtn.hidden = !on;

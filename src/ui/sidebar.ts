@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { el, esc } from './dialogs';
 import { icons } from './icons';
 import { formatSize } from '../files';
@@ -25,15 +26,15 @@ export class Sidebar {
   private activeId: string | null = null;
 
   constructor(private h: SidebarHandlers) {
-    const head = el('div', 'side-head', '<span class="side-title">Файлы</span>');
+    const head = el('div', 'side-head', `<span class="side-title">${t('files')}</span>`);
     const addF = el('button', 'icon-btn', icons.plus);
-    addF.title = addF.ariaLabel = 'Открыть файл';
+    addF.title = addF.ariaLabel = t('openFile');
     addF.onclick = h.onPickFiles;
     const addD = el('button', 'icon-btn', icons.folder);
-    addD.title = addD.ariaLabel = 'Открыть папку';
+    addD.title = addD.ariaLabel = t('openFolder');
     addD.onclick = h.onPickFolder;
     const q = el('button', 'icon-btn', icons.search);
-    q.title = q.ariaLabel = 'Быстрое открытие (⌘P)';
+    q.title = q.ariaLabel = t('quickOpen');
     q.onclick = h.onQuick;
     head.append(q, addF, addD);
     this.root.append(head, this.tree);
@@ -52,7 +53,7 @@ export class Sidebar {
 
   private draw(): void {
     if (!this.files.length) {
-      this.tree.innerHTML = '<p class="empty">Нет файлов.<br>Нажмите «+», чтобы открыть файл из приложения «Файлы».</p>';
+      this.tree.innerHTML = `<p class="empty">${t('noFiles')}</p>`;
       return;
     }
     const root: Node = { name: '', dirs: new Map(), files: [] };
@@ -87,7 +88,7 @@ export class Sidebar {
         row.style.paddingLeft = `${10 + depth * 16 + 22}px`;
         row.innerHTML = `<span class="label">${esc(f.name)}</span><span class="meta">${formatSize(f.size)}</span>`;
         const del = el('button', 'row-del', icons.trash);
-        del.title = del.ariaLabel = 'Удалить из приложения';
+        del.title = del.ariaLabel = t('removeFromApp');
         del.onclick = (e) => {
           e.stopPropagation();
           this.h.onDelete(f.id);

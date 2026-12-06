@@ -23,7 +23,7 @@ export default defineConfig({
         ...(abs ? { id: base } : {}),
         name: APP_NAME,
         short_name: APP_NAME,
-        description: 'Просмотр кода и текстовых файлов',
+        description: 'View code and text files',
         display: 'standalone',
         start_url: base,
         scope: base,

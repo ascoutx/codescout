@@ -5,6 +5,7 @@
  */
 import { redo, undo, cursorCharLeft, cursorCharRight, cursorLineUp, cursorLineDown, insertTab } from '@codemirror/commands';
 import type { Editor } from './editor';
+import { t } from './i18n';
 import { putText } from './storage';
 import { el, toast } from './ui/dialogs';
 import { icons } from './ui/icons';
@@ -24,8 +25,8 @@ export function setupEditing(ctx: EditingCtx): { onChange(): void } {
 
   // --- export button
   const exp = el('button', 'icon-btn', icons.export);
-  exp.title = 'Экспорт';
-  exp.setAttribute('aria-label', 'Экспорт');
+  exp.title = t('export');
+  exp.setAttribute('aria-label', t('export'));
   exp.onclick = () => void exportActive();
   ctx.toolbarExtra.append(exp);
 
@@ -47,7 +48,7 @@ export function setupEditing(ctx: EditingCtx): { onChange(): void } {
       }
       ctx.setDirty(a.id, false);
     } catch (e) {
-      if ((e as DOMException).name !== 'AbortError') toast('Не удалось экспортировать файл');
+      if ((e as DOMException).name !== 'AbortError') toast(t('exportFail'));
     }
   }
 

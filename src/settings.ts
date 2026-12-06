@@ -1,5 +1,6 @@
 import { DEFAULT_MONO, EDITING_AVAILABLE, FONT_BASE } from './config';
 import { kvGet, kvSet } from './storage';
+import type { LangSetting } from './i18n';
 import type { ThemeMode } from './themes';
 
 export interface Settings {
@@ -13,6 +14,7 @@ export interface Settings {
   copyAllButton: boolean; // 'copy whole file' toolbar button
   editing: boolean; // editing mode (off by default)
   theme: ThemeMode;
+  language: LangSetting;
   installHintShown: boolean;
   sidebarOpen: boolean; // iPad / wide layouts
 }
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   copyAllButton: false,
   editing: false,
   theme: 'system',
+  language: 'auto',
   installHintShown: false,
   sidebarOpen: true,
 };

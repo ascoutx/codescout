@@ -1,5 +1,6 @@
 import { LARGE_FILE_BYTES, MAX_FILE_BYTES } from './config';
 import { detectLang } from './languages';
+import { t } from './i18n';
 import { findByPath, putFile, type FileMeta } from './storage';
 
 export interface ImportResult {
@@ -26,20 +27,20 @@ export async function importFiles(files: File[], onProgress?: (done: number, tot
     const path = relPath(f);
     try {
       if (f.size > MAX_FILE_BYTES) {
-        res.rejected.push({ name: path, reason: `слишком большой (${(f.size / 1048576).toFixed(1)} МБ, максимум ${MAX_FILE_BYTES / 1048576} МБ)` });
+        res.rejected.push({ name: path, reason: t('tooBig', { size: (f.size / 1048576).toFixed(1), max: MAX_FILE_BYTES / 1048576 }) });
         continue;
       }
       const buf = await f.arrayBuffer();
       const head = new Uint8Array(buf, 0, Math.min(buf.byteLength, 8192));
       if (head.includes(0)) {
-        res.rejected.push({ name: path, reason: 'бинарный файл, просмотр невозможен' });
+        res.rejected.push({ name: path, reason: t('binary') });
         continue;
       }
       let text: string;
       try {
         text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
       } catch {
-        res.rejected.push({ name: path, reason: 'не UTF-8 (поддерживается только UTF-8)' });
+        res.rejected.push({ name: path, reason: t('notUtf8') });
         continue;
       }
       const eol: '\n' | '\r\n' = text.includes('\r\n') ? '\r\n' : '\n';
@@ -58,7 +59,7 @@ export async function importFiles(files: File[], onProgress?: (done: number, tot
       await putFile(meta, text);
       res.added.push(meta);
     } catch (e) {
-      res.rejected.push({ name: path, reason: `ошибка чтения: ${String(e)}` });
+      res.rejected.push({ name: path, reason: t('readError', { e: String(e) }) });
     }
   }
   onProgress?.(list.length, list.length);
@@ -96,7 +97,7 @@ export async function filesFromDrop(dt: DataTransfer): Promise<File[]> {
 export const isLarge = (bytes: number) => bytes > LARGE_FILE_BYTES;
 
 export function formatSize(n: number): string {
-  if (n < 1024) return `${n} Б`;
-  if (n < 1048576) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} КБ`;
-  return `${(n / 1048576).toFixed(1)} МБ`;
+  if (n < 1024) return `${n} ${t('unitB')}`;
+  if (n < 1048576) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} ${t('unitKB')}`;
+  return `${(n / 1048576).toFixed(1)} ${t('unitMB')}`;
 }

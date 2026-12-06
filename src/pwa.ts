@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { t } from './i18n';
 import { el } from './ui/dialogs';
 
 /** Service worker with a "prompt" update flow: banner → reload on tap. */
@@ -7,10 +8,10 @@ export function initPwa(): void {
   const update = registerSW({
     immediate: true,
     onNeedRefresh() {
-      const bar = el('div', 'update-banner', '<span>Доступно обновление</span>');
-      const btn = el('button', 'btn primary', 'Обновить');
+      const bar = el('div', 'update-banner', `<span>${t('updateAvail')}</span>`);
+      const btn = el('button', 'btn primary', t('update'));
       btn.onclick = () => void update(true);
-      const later = el('button', 'btn', 'Позже');
+      const later = el('button', 'btn', t('later'));
       later.onclick = () => bar.remove();
       bar.append(btn, later);
       document.body.append(bar);

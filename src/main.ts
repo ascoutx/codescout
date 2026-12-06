@@ -4,6 +4,7 @@ import { Editor } from './editor';
 import { filesFromDrop, importFiles } from './files';
 import { maybeShowInstallHint } from './install-hint';
 import { langDisplayName } from './languages';
+import { setLang, t, type LangSetting } from './i18n';
 import { initPwa, isStandalone } from './pwa';
 import { editingOn, loadSettings, onSetting, setSetting, settings } from './settings';
 import { deleteFile, getFile, getText, hideFromRecent, kvGet, kvSet, listFiles, requestPersistence, touchFile, type FileMeta, type Session } from './storage';
@@ -35,6 +36,7 @@ let editingApi: { onChange(): void } | null = null;
 const wide = matchMedia('(min-width: 768px)');
 
 await loadSettings(); // editor construction below depends on settings (editing mode)
+setLang(settings.language);
 
 /* ---------- DOM skeleton ---------- */
 const app = document.getElementById('app')!;
@@ -56,8 +58,8 @@ const toolbar = new Toolbar({
   menu: () => (wide.matches ? setSidebarOpen(!settings.sidebarOpen) : setDrawer(!app.classList.contains('drawer-open'))),
   find: () => editor.toggleSearch(),
   goto: () => gotoDialog(),
-  copySel: () => void copy(editor.selectedText(), 'Выделенное скопировано', 'Ничего не выделено'),
-  copyAll: () => void copy(editor.fullText(), 'Файл скопирован', ''),
+  copySel: () => void copy(editor.selectedText(), t('selCopied'), t('nothingSel')),
+  copyAll: () => void copy(editor.fullText(), t('fileCopied'), ''),
   settings: () => settingsDialog(),
 });
 const tabsView = new Tabs({ onSelect: (id) => void activate(id), onClose: (id) => void closeTab(id) });
@@ -109,7 +111,7 @@ function applySidebarState() {
 }
 
 async function copy(text: string, ok: string, empty: string) {
-  if (!text) return toast(empty || 'Файл пуст');
+  if (!text) return toast(empty || t('fileEmpty'));
   try {
     await navigator.clipboard.writeText(text);
     toast(ok);
@@ -121,7 +123,7 @@ async function copy(text: string, ok: string, empty: string) {
     ta.select();
     const done = document.execCommand('copy');
     ta.remove();
-    toast(done ? ok : 'Не удалось скопировать');
+    toast(done ? ok : t('copyFailed'));
   }
 }
 
@@ -205,7 +207,7 @@ async function activate(id: string) {
 async function closeTab(id: string) {
   const i = tabs.findIndex((t) => t.meta.id === id);
   if (i < 0) return;
-  if (tabs[i].dirty && !confirm(`Есть неэкспортированные изменения в «${tabs[i].meta.name}». Закрыть вкладку?`)) return;
+  if (tabs[i].dirty && !confirm(t('confirmCloseDirty', { name: tabs[i].meta.name }))) return;
   const wasActive = id === activeId;
   tabs.splice(i, 1);
   if (wasActive) {
@@ -230,7 +232,7 @@ function showWelcome() {
 
 async function removeFromApp(id: string) {
   const f = library.find((x) => x.id === id);
-  if (!f || !confirm(`Удалить «${f.name}» из приложения? Исходный файл на устройстве не затрагивается.`)) return;
+  if (!f || !confirm(t('confirmRemove', { name: f.name }))) return;
   const i = tabs.findIndex((t) => t.meta.id === id);
   if (i >= 0) {
     tabs[i].dirty = false;
@@ -248,12 +250,12 @@ async function refreshLibrary() {
 
 async function ingest(files: File[]) {
   if (!files.length) return;
-  toast(files.length > 20 ? `Импорт: ${files.length} файлов…` : 'Импорт…', 1500);
+  toast(files.length > 20 ? t('importingN', { n: files.length }) : t('importing'), 1500);
   const res = await importFiles(files);
   await refreshLibrary();
   if (res.rejected.length) {
-    const s = openSheet('Не удалось открыть');
-    s.body.innerHTML = `<ul class="reject">${res.rejected.slice(0, 50).map((r) => `<li><b>${esc(r.name)}</b><br><span>${esc(r.reason)}</span></li>`).join('')}</ul>${res.rejected.length > 50 ? `<p class="muted">…и ещё ${res.rejected.length - 50}</p>` : ''}`;
+    const s = openSheet(t('cantOpen'));
+    s.body.innerHTML = `<ul class="reject">${res.rejected.slice(0, 50).map((r) => `<li><b>${esc(r.name)}</b><br><span>${esc(r.reason)}</span></li>`).join('')}</ul>${res.rejected.length > 50 ? `<p class="muted">${t('andMore', { n: res.rejected.length - 50 })}</p>` : ''}`;
   }
   if (res.added.length) {
     library = await listFiles();
@@ -273,14 +275,14 @@ function renderWelcome() {
     <div class="welcome-inner">
       <img class="logo" src="icons/icon-192.png" alt="" width="84" height="84">
       <h1>${esc(APP_NAME)}</h1>
-      <p class="muted">Просмотр кода и текстовых файлов</p>
+      <p class="muted">${t('tagline')}</p>
       <div class="welcome-actions"></div>
-      ${recent.length ? '<h2>Недавние</h2><div class="recent"></div>' : '<p class="muted hint">Нажмите «Открыть файл» и выберите файл в приложении «Файлы». Файлы остаются в приложении после перезапуска.</p>'}
+      ${recent.length ? `<h2>${t('recent')}</h2><div class="recent"></div>` : `<p class="muted hint">${t('welcomeHint')}</p>`}
     </div>`;
   const actions = welcome.querySelector('.welcome-actions')!;
-  const b1 = el('button', 'btn primary', 'Открыть файл');
+  const b1 = el('button', 'btn primary', t('openFile'));
   b1.onclick = () => pickFiles.click();
-  const b2 = el('button', 'btn', 'Открыть папку');
+  const b2 = el('button', 'btn', t('openFolder'));
   b2.onclick = () => pickFolder.click();
   actions.append(b1, b2);
   const rec = welcome.querySelector('.recent');
@@ -289,7 +291,7 @@ function renderWelcome() {
     const r = el('button', 'recent-item', `<span class="ri-name">${esc(f.name)}</span><span class="ri-path">${esc(f.path)}</span>`);
     r.onclick = () => void openById(f.id);
     const x = el('button', 'icon-btn recent-x', icons.close);
-    x.title = x.ariaLabel = 'Убрать из недавних';
+    x.title = x.ariaLabel = t('removeRecent');
     x.onclick = async () => {
       await hideFromRecent(f.id);
       f.hideRecent = true;
@@ -303,17 +305,17 @@ function renderWelcome() {
 /* ---------- dialogs ---------- */
 function gotoDialog() {
   if (!activeTab()) return;
-  promptLine('Перейти к строке', `Строка (1–${editor.view.state.doc.lines})`, (v) => {
+  promptLine(t('gotoTitle'), t('lineRange', { n: editor.view.state.doc.lines }), (v) => {
     const [l, c] = v.split(':').map((n) => parseInt(n, 10));
     if (l) editor.gotoLine(l, c || 1);
   });
 }
 
 function quickOpen() {
-  const s = openSheet('Быстрое открытие');
+  const s = openSheet(t('quickOpenTitle'));
   const input = el('input', 'text-input');
   input.type = 'search';
-  input.placeholder = 'Имя файла';
+  input.placeholder = t('fileName');
   input.autocapitalize = 'off';
   input.setAttribute('autocorrect', 'off');
   const list = el('div', 'qo-list');
@@ -335,7 +337,7 @@ function quickOpen() {
         return b;
       }),
     );
-    if (!items.length) list.innerHTML = '<p class="muted">Ничего не найдено</p>';
+    if (!items.length) list.innerHTML = `<p class="muted">${t('nothingFound')}</p>`;
   };
   input.oninput = draw;
   input.onkeydown = (e) => {
@@ -346,25 +348,35 @@ function quickOpen() {
 }
 
 function settingsDialog() {
-  const s = openSheet('Настройки');
+  const s = openSheet(t('settings'));
   const b = s.body;
   b.innerHTML = `
-    <label class="field"><span>Тема</span>
+    <label class="field"><span>${t('theme')}</span>
       <div class="seg" data-k="theme">
-        <button data-v="light">Светлая</button><button data-v="dark">Тёмная</button><button data-v="system">Системная</button>
+        <button data-v="light">${t('light')}</button><button data-v="dark">${t('dark')}</button><button data-v="system">${t('system')}</button>
       </div></label>
-    <label class="field"><span>Масштаб текста: <b id="fs-val">${Math.round((settings.fontSize / FONT_BASE) * 100)}</b>%</span>
+    <label class="field"><span>${t('language')}</span>
+      <select class="text-input" id="lang">
+        <option value="auto">${t('langAuto')}</option><option value="en">English</option><option value="ru">Русский</option><option value="zh">中文</option>
+      </select></label>
+    <label class="field"><span>${t('zoom', { n: `<b id="fs-val">${Math.round((settings.fontSize / FONT_BASE) * 100)}</b>` })}</span>
       <input type="range" id="fs" min="${FONT_MIN}" max="${FONT_MAX}" step="0.1" value="${settings.fontSize}"></label>
-    <label class="field"><span>Моноширинный шрифт</span>
+    <label class="field"><span>${t('mono')}</span>
       <input class="text-input" id="ff" value="${esc(settings.fontFamily)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-    <label class="field row"><span>Перенос строк</span><input type="checkbox" id="wrap" ${settings.wrap ? 'checked' : ''}></label>
-    <label class="field row"><span>Номера строк</span><input type="checkbox" id="ln" ${settings.lineNumbers ? 'checked' : ''}></label>
-    <label class="field row sub" id="ln-fixed-row"><span>Не прокручивать с текстом (закрепить)</span><input type="checkbox" id="lnf" ${settings.fixedLineNumbers ? 'checked' : ''}></label>
-    <label class="field row"><span>Сворачивание блоков (˅)</span><input type="checkbox" id="fold" ${settings.foldGutter ? 'checked' : ''}></label>
-    <label class="field row sub" id="fold-pin-row"><span>Закрепить колонку сворачивания</span><input type="checkbox" id="foldpin" ${settings.foldPinned ? 'checked' : ''}></label>
-    <label class="field row"><span>Кнопка «Копировать весь файл»</span><input type="checkbox" id="cpall" ${settings.copyAllButton ? 'checked' : ''}></label>
-    <label class="field row"><span>Редактирование кода</span><input type="checkbox" id="edit" ${settings.editing ? 'checked' : ''}></label>
-    <p class="muted">Размер шрифта также меняется щипком в редакторе. Переключение редактирования перезагружает приложение (вкладки сохраняются). Сейчас: ${editingOn() ? 'правка включена' : 'только чтение'}.</p>`;
+    <label class="field row"><span>${t('wrap')}</span><input type="checkbox" id="wrap" ${settings.wrap ? 'checked' : ''}></label>
+    <label class="field row"><span>${t('lineNumbers')}</span><input type="checkbox" id="ln" ${settings.lineNumbers ? 'checked' : ''}></label>
+    <label class="field row sub" id="ln-fixed-row"><span>${t('pinLN')}</span><input type="checkbox" id="lnf" ${settings.fixedLineNumbers ? 'checked' : ''}></label>
+    <label class="field row"><span>${t('foldCol')}</span><input type="checkbox" id="fold" ${settings.foldGutter ? 'checked' : ''}></label>
+    <label class="field row sub" id="fold-pin-row"><span>${t('pinFold')}</span><input type="checkbox" id="foldpin" ${settings.foldPinned ? 'checked' : ''}></label>
+    <label class="field row"><span>${t('copyAllBtn')}</span><input type="checkbox" id="cpall" ${settings.copyAllButton ? 'checked' : ''}></label>
+    <label class="field row"><span>${t('editing')}</span><input type="checkbox" id="edit" ${settings.editing ? 'checked' : ''}></label>
+    <p class="muted">${t('settingsNote', { mode: editingOn() ? t('modeEdit') : t('modeRead') })}</p>`;
+  const langSel = b.querySelector<HTMLSelectElement>('#lang')!;
+  langSel.value = settings.language;
+  langSel.onchange = async () => {
+    await setSetting('language', langSel.value as LangSetting);
+    location.reload(); // simplest way to re-render every string
+  };
   const seg = b.querySelector<HTMLElement>('.seg')!;
   const mark = () => seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.theme));
   mark();
@@ -451,7 +463,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'g' && activeTab()) (e.preventDefault(), e.shiftKey ? editor.prev() : gotoDialog());
   else if (k === 'p') (e.preventDefault(), quickOpen());
   else if (k === 'o') (e.preventDefault(), pickFiles.click());
-  else if (k === 'c' && !window.getSelection()?.toString() && activeTab()) (e.preventDefault(), void copy(editor.selectedText(), 'Скопировано', ''));
+  else if (k === 'c' && !window.getSelection()?.toString() && activeTab()) (e.preventDefault(), void copy(editor.selectedText(), t('copied'), ''));
 });
 
 /* ---------- drag & drop (iPad) ---------- */
