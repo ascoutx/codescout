@@ -122,7 +122,7 @@ export class Editor {
   private editTimer = 0;
   private lang: string | null = null;
   private theme = '';
-  fontSize = 14;
+  fontSize = FONT_BASE;
 
   constructor(parent: HTMLElement, private ev: EditorEvents) {
     this.view = new EditorView({ parent, state: this.createState('') });
@@ -344,7 +344,7 @@ export class Editor {
       startDist = 0;
       el.style.transform = '';
       el.style.willChange = '';
-      const size = Math.round(startSize * ratio * 2) / 2;
+      const size = Math.round(startSize * ratio * 10) / 10;
       if (size === this.fontSize) return;
       const k = size / this.fontSize;
       const x = (el.scrollLeft + cx) * k - cx;

@@ -1,4 +1,4 @@
-import { DEFAULT_MONO, EDITING_AVAILABLE } from './config';
+import { DEFAULT_MONO, EDITING_AVAILABLE, FONT_BASE } from './config';
 import { kvGet, kvSet } from './storage';
 import type { ThemeMode } from './themes';
 
@@ -17,7 +17,7 @@ export interface Settings {
   sidebarOpen: boolean; // iPad / wide layouts
 }
 export const DEFAULT_SETTINGS: Settings = {
-  fontSize: 14,
+  fontSize: FONT_BASE,
   fontFamily: DEFAULT_MONO,
   wrap: false,
   lineNumbers: true,

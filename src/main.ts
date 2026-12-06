@@ -1,5 +1,5 @@
 import './styles.css';
-import { APP_NAME, FONT_MAX, FONT_MIN } from './config';
+import { APP_NAME, FONT_BASE, FONT_MAX, FONT_MIN } from './config';
 import { Editor } from './editor';
 import { filesFromDrop, importFiles } from './files';
 import { maybeShowInstallHint } from './install-hint';
@@ -353,8 +353,8 @@ function settingsDialog() {
       <div class="seg" data-k="theme">
         <button data-v="light">Светлая</button><button data-v="dark">Тёмная</button><button data-v="system">Системная</button>
       </div></label>
-    <label class="field"><span>Размер шрифта: <b id="fs-val">${settings.fontSize}</b> pt</span>
-      <input type="range" id="fs" min="${FONT_MIN}" max="${FONT_MAX}" step="0.5" value="${settings.fontSize}"></label>
+    <label class="field"><span>Масштаб текста: <b id="fs-val">${Math.round((settings.fontSize / FONT_BASE) * 100)}</b>%</span>
+      <input type="range" id="fs" min="${FONT_MIN}" max="${FONT_MAX}" step="0.1" value="${settings.fontSize}"></label>
     <label class="field"><span>Моноширинный шрифт</span>
       <input class="text-input" id="ff" value="${esc(settings.fontFamily)}" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
     <label class="field row"><span>Перенос строк</span><input type="checkbox" id="wrap" ${settings.wrap ? 'checked' : ''}></label>
@@ -377,7 +377,7 @@ function settingsDialog() {
   };
   const fs = b.querySelector<HTMLInputElement>('#fs')!;
   fs.oninput = () => {
-    b.querySelector('#fs-val')!.textContent = fs.value;
+    b.querySelector('#fs-val')!.textContent = String(Math.round((parseFloat(fs.value) / FONT_BASE) * 100));
     setSetting('fontSize', parseFloat(fs.value));
   };
   b.querySelector<HTMLInputElement>('#ff')!.onchange = (e) => setSetting('fontFamily', (e.target as HTMLInputElement).value.trim() || settings.fontFamily);
