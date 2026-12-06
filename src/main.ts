@@ -1,11 +1,11 @@
 import './styles.css';
-import { APP_NAME, EDITING_ENABLED, FONT_MAX, FONT_MIN } from './config';
+import { APP_NAME, FONT_MAX, FONT_MIN } from './config';
 import { Editor } from './editor';
 import { filesFromDrop, importFiles } from './files';
 import { maybeShowInstallHint } from './install-hint';
 import { langDisplayName } from './languages';
 import { initPwa } from './pwa';
-import { loadSettings, onSetting, setSetting, settings } from './settings';
+import { editingOn, loadSettings, onSetting, setSetting, settings } from './settings';
 import { deleteFile, getFile, getText, kvGet, kvSet, listFiles, requestPersistence, touchFile, type FileMeta, type Session } from './storage';
 import { applyTheme, resolveTheme, type ThemeMode, type ThemeName } from './themes';
 import { closeTopSheet, el, esc, openSheet, promptLine, toast } from './ui/dialogs';
@@ -33,6 +33,8 @@ let activationToken = 0;
 let editingApi: { onChange(): void } | null = null;
 const wide = matchMedia('(min-width: 768px)');
 
+await loadSettings(); // editor construction below depends on settings (editing mode)
+
 /* ---------- DOM skeleton ---------- */
 const app = document.getElementById('app')!;
 document.title = APP_NAME;
@@ -51,7 +53,7 @@ scrim.onclick = () => setDrawer(false);
 const main = el('main', 'main');
 const toolbar = new Toolbar({
   menu: () => (wide.matches ? setSidebarOpen(!settings.sidebarOpen) : setDrawer(!app.classList.contains('drawer-open'))),
-  find: () => editor.openSearch(),
+  find: () => editor.toggleSearch(),
   goto: () => gotoDialog(),
   copySel: () => void copy(editor.selectedText(), 'Выделенное скопировано', 'Ничего не выделено'),
   copyAll: () => void copy(editor.fullText(), 'Файл скопирован', ''),
@@ -83,7 +85,7 @@ const editor = new Editor(editorHost, {
   onSelection: (st) => updateStatus(st),
   onChange: () => {
     const t = activeTab();
-    if (t && EDITING_ENABLED) editingApi?.onChange();
+    if (t && editingOn()) editingApi?.onChange();
   },
   onZoom: (n) => setSetting('fontSize', n),
   onHighlightError: (m) => console.warn('highlight:', m),
@@ -348,7 +350,10 @@ function settingsDialog() {
     <label class="field row"><span>Перенос строк</span><input type="checkbox" id="wrap" ${settings.wrap ? 'checked' : ''}></label>
     <label class="field row"><span>Номера строк</span><input type="checkbox" id="ln" ${settings.lineNumbers ? 'checked' : ''}></label>
     <label class="field row sub" id="ln-fixed-row"><span>Не прокручивать с текстом (закрепить)</span><input type="checkbox" id="lnf" ${settings.fixedLineNumbers ? 'checked' : ''}></label>
-    <p class="muted">Размер шрифта также меняется щипком в редакторе. Режим просмотра: ${EDITING_ENABLED ? 'правка включена' : 'только чтение'}.</p>`;
+    <label class="field row"><span>Сворачивание блоков (˅)</span><input type="checkbox" id="fold" ${settings.foldGutter ? 'checked' : ''}></label>
+    <label class="field row"><span>Кнопка «Копировать весь файл»</span><input type="checkbox" id="cpall" ${settings.copyAllButton ? 'checked' : ''}></label>
+    <label class="field row"><span>Редактирование кода</span><input type="checkbox" id="edit" ${settings.editing ? 'checked' : ''}></label>
+    <p class="muted">Размер шрифта также меняется щипком в редакторе. Переключение редактирования перезагружает приложение (вкладки сохраняются). Сейчас: ${editingOn() ? 'правка включена' : 'только чтение'}.</p>`;
   const seg = b.querySelector<HTMLElement>('.seg')!;
   const mark = () => seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === settings.theme));
   mark();
@@ -365,6 +370,15 @@ function settingsDialog() {
     setSetting('fontSize', parseFloat(fs.value));
   };
   b.querySelector<HTMLInputElement>('#ff')!.onchange = (e) => setSetting('fontFamily', (e.target as HTMLInputElement).value.trim() || settings.fontFamily);
+  b.querySelector<HTMLInputElement>('#fold')!.onchange = (e) => setSetting('foldGutter', (e.target as HTMLInputElement).checked);
+  b.querySelector<HTMLInputElement>('#cpall')!.onchange = (e) => setSetting('copyAllButton', (e.target as HTMLInputElement).checked);
+  b.querySelector<HTMLInputElement>('#edit')!.onchange = async (e) => {
+    snapshotActive();
+    persistSession();
+    await new Promise((r) => setTimeout(r, 500)); // let the debounced session write run
+    await setSetting('editing', (e.target as HTMLInputElement).checked);
+    location.reload();
+  };
   const lnf = b.querySelector<HTMLInputElement>('#lnf')!;
   const syncSub = () => {
     lnf.disabled = !settings.lineNumbers;
@@ -398,7 +412,8 @@ onSetting((k) => {
     editor.setWrap(settings.wrap);
     updateStatus();
   }
-  if (k === 'lineNumbers' || k === 'fixedLineNumbers') editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers);
+  if (k === 'copyAllButton') toolbar.setCopyAllVisible(settings.copyAllButton);
+  if (k === 'lineNumbers' || k === 'fixedLineNumbers' || k === 'foldGutter') editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers, settings.foldGutter);
   if (k === 'sidebarOpen') applySidebarState();
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => settings.theme === 'system' && applyThemeSetting());
@@ -438,19 +453,19 @@ addEventListener('pagehide', persistSession);
 
 /* ---------- boot ---------- */
 async function boot() {
-  await loadSettings();
   applySidebarState();
+  toolbar.setCopyAllVisible(settings.copyAllButton);
   applyThemeSetting();
   editor.setFont(settings.fontSize, settings.fontFamily);
   editor.setWrap(settings.wrap);
-  editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers);
+  editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers, settings.foldGutter);
   void requestPersistence();
   library = await listFiles();
   sidebar.render(library, null);
   renderWelcome();
   renderTabs();
 
-  if (EDITING_ENABLED) {
+  if (editingOn()) {
     const m = await import('./editing');
     editingApi = m.setupEditing({
       editor,

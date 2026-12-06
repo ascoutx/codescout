@@ -1,9 +1,10 @@
 import { Compartment, EditorSelection, EditorState, StateEffect, StateField, type Extension, type Range } from '@codemirror/state';
 import { Decoration, EditorView, gutters, highlightSpecialChars, keymap, lineNumbers, type DecorationSet, type ViewUpdate, ViewPlugin } from '@codemirror/view';
 import { codeFolding, foldGutter, foldKeymap, foldService } from '@codemirror/language';
-import { closeSearchPanel, openSearchPanel, search, searchKeymap, findNext, findPrevious } from '@codemirror/search';
+import { closeSearchPanel, openSearchPanel, searchPanelOpen, search, searchKeymap, findNext, findPrevious } from '@codemirror/search';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { EDITING_ENABLED, FONT_MAX, FONT_MIN, LARGE_FILE_BYTES } from './config';
+import { FONT_MAX, FONT_MIN, LARGE_FILE_BYTES } from './config';
+import { editingOn } from './settings';
 import { HighlightClient } from './highlight-client';
 import type { Tok } from './highlight.worker';
 
@@ -109,6 +110,7 @@ export class Editor {
   private gutterComp = new Compartment();
   private lineNums = true;
   private fixedGutters = true;
+  private foldMarks = true;
   private editComp = new Compartment();
   private wrap = false;
   private large = false;
@@ -136,7 +138,6 @@ export class Editor {
     const self = this;
     const ext: Extension[] = [
       this.gutterComp.of(this.gutterExt()),
-      foldGutter({ openText: '⌄', closedText: '›' }),
       codeFolding({ placeholderText: '⋯' }),
       indentFold,
       highlightSpecialChars(),
@@ -144,10 +145,10 @@ export class Editor {
       EditorState.phrases.of(RU),
       tokenField,
       this.wrapComp.of(this.wrap ? EditorView.lineWrapping : []),
-      this.editComp.of([EditorView.editable.of(EDITING_ENABLED), EditorState.readOnly.of(!EDITING_ENABLED)]),
+      this.editComp.of([EditorView.editable.of(editingOn()), EditorState.readOnly.of(!editingOn())]),
       keymap.of([...searchKeymap, ...foldKeymap]),
       EditorView.contentAttributes.of(
-        EDITING_ENABLED
+        editingOn()
           ? { spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off', autocomplete: 'off' }
           : { 'aria-readonly': 'true' },
       ),
@@ -155,7 +156,7 @@ export class Editor {
         if (u.selectionSet || u.docChanged) this.ev.onSelection(u.state);
         if (u.docChanged) {
           this.ev.onChange(u.state);
-          if (EDITING_ENABLED) self.rehighlightSoon();
+          if (editingOn()) self.rehighlightSoon();
         }
       }),
       ViewPlugin.fromClass(
@@ -166,17 +167,22 @@ export class Editor {
         },
       ),
     ];
-    if (EDITING_ENABLED) ext.push(history(), keymap.of([...defaultKeymap, ...historyKeymap]));
+    if (editingOn()) ext.push(history(), keymap.of([...defaultKeymap, ...historyKeymap]));
     return ext;
   }
 
   /** Line numbers on/off; `fixed` = gutter stays pinned while scrolling horizontally. */
   private gutterExt(): Extension {
-    return [gutters({ fixed: this.fixedGutters }), this.lineNums ? lineNumbers() : []];
+    return [
+      gutters({ fixed: this.fixedGutters }),
+      this.lineNums ? lineNumbers() : [],
+      this.foldMarks ? foldGutter({ openText: '⌄', closedText: '›' }) : [],
+    ];
   }
-  setGutters(lineNums: boolean, fixed: boolean): void {
+  setGutters(lineNums: boolean, fixed: boolean, fold: boolean): void {
     this.lineNums = lineNums;
     this.fixedGutters = fixed;
+    this.foldMarks = fold;
     this.view.dispatch({ effects: this.gutterComp.reconfigure(this.gutterExt()) });
   }
 
@@ -256,6 +262,10 @@ export class Editor {
   openSearch(): void {
     openSearchPanel(this.view);
   }
+  toggleSearch(): void {
+    if (searchPanelOpen(this.view.state)) closeSearchPanel(this.view);
+    else openSearchPanel(this.view);
+  }
   closeSearch(): void {
     closeSearchPanel(this.view);
   }
@@ -322,7 +332,7 @@ export class Editor {
   /** In read-only mode the editor is not focusable, so move CM's (invisible) caret on tap for the status bar. */
   private initTapCaret(): void {
     this.view.contentDOM.addEventListener('click', (e) => {
-      if (EDITING_ENABLED) return;
+      if (editingOn()) return;
       const ws = window.getSelection();
       if (ws && !ws.isCollapsed) return;
       const pos = this.view.posAtCoords({ x: e.clientX, y: e.clientY });

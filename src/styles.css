@@ -65,7 +65,7 @@ input, textarea { font-size: 16px; /* >=16px: no iOS focus-zoom */ -webkit-user-
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-right: var(--sar); background: var(--bg); }
 .titlebar {
   display: flex; align-items: center; flex: none; padding-top: var(--sat); height: calc(44px + var(--sat));
-  background: var(--tabs-bg); color: var(--side-fg); border-bottom: 1px solid var(--border);
+  background: var(--tabs-bg); color: var(--side-fg);
 }
 .title { flex: 1; min-width: 0; padding: 0 6px; text-align: center; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-extra { display: contents; }
@@ -74,15 +74,15 @@ input, textarea { font-size: 16px; /* >=16px: no iOS focus-zoom */ -webkit-user-
 .icon-btn svg { width: 22px; height: 22px; }
 @media (min-width: 768px) { .title { text-align: left; } }
 
-.tabs { display: flex; flex: none; height: 44px; overflow-x: auto; overflow-y: hidden; background: var(--tabs-bg); border-bottom: 1px solid var(--tab-border); scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.tabs { display: flex; flex: none; height: 36px; overflow-x: auto; overflow-y: hidden; background: var(--tabs-bg); border-bottom: 1px solid var(--tab-border); scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .tabs::-webkit-scrollbar { display: none; }
-.tab { position: relative; flex: 1 0 128px; max-width: 260px; display: flex; align-items: center; padding: 0 4px 0 0; background: color-mix(in srgb, var(--fg) 9%, var(--tabs-bg)); color: var(--fg-muted); border-right: 1px solid var(--tab-border); font-size: 14px; cursor: pointer; }
-.tab.active { background: var(--tab-active-bg); color: var(--tab-active-fg); font-weight: 600; }
+.tab { position: relative; flex: 1 1 0; min-width: 120px; display: flex; align-items: center; padding: 0 4px 0 0; background: color-mix(in srgb, var(--fg) 9%, var(--tabs-bg)); color: var(--fg-muted); border-right: 1px solid var(--tab-border); font-size: 14px; cursor: pointer; }
+.tab.active { background: var(--tabs-bg); color: var(--tab-active-fg); font-weight: 600; }
 .tab-name { flex: 1; min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab-dot { display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg); opacity: .8; margin: 0 6px 0 2px; }
 .tab.dirty .tab-dot { display: block; }
-.tab-close { width: 40px; height: 44px; flex: none; display: grid; place-items: center; color: var(--link, var(--accent)); }
-.tab-close svg { width: 18px; height: 18px; }
+.tab-close { width: 40px; height: 36px; flex: none; display: grid; place-items: center; color: var(--link, var(--accent)); }
+.tab-close svg { width: 16px; height: 16px; }
 
 .editor-host { position: relative; flex: 1; min-height: 0; background: var(--bg); }
 .editor-host > .cm-editor { position: absolute; inset: 0; height: 100%; }
@@ -174,3 +174,8 @@ input, textarea { font-size: 16px; /* >=16px: no iOS focus-zoom */ -webkit-user-
 
 .field.sub { padding-left: 16px; }
 .field.disabled { opacity: .4; }
+
+/* Installed app: no browser toolbar below, so keep the status bar compact */
+@media (display-mode: standalone) {
+  .statusbar { height: calc(22px + var(--sab) * .45); padding-bottom: calc(var(--sab) * .45); font-size: 11.5px; }
+}

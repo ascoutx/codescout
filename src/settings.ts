@@ -1,4 +1,4 @@
-import { DEFAULT_MONO } from './config';
+import { DEFAULT_MONO, EDITING_AVAILABLE } from './config';
 import { kvGet, kvSet } from './storage';
 import type { ThemeMode } from './themes';
 
@@ -8,6 +8,9 @@ export interface Settings {
   wrap: boolean;
   lineNumbers: boolean;
   fixedLineNumbers: boolean; // keep line numbers pinned during horizontal scroll
+  foldGutter: boolean; // fold markers column
+  copyAllButton: boolean; // 'copy whole file' toolbar button
+  editing: boolean; // editing mode (off by default)
   theme: ThemeMode;
   installHintShown: boolean;
   sidebarOpen: boolean; // iPad / wide layouts
@@ -18,6 +21,9 @@ export const DEFAULT_SETTINGS: Settings = {
   wrap: false,
   lineNumbers: true,
   fixedLineNumbers: true,
+  foldGutter: true,
+  copyAllButton: false,
+  editing: false,
   theme: 'system',
   installHintShown: false,
   sidebarOpen: true,
@@ -33,8 +39,11 @@ export async function loadSettings(): Promise<void> {
 export function onSetting(fn: Listener): void {
   listeners.add(fn);
 }
-export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
+export const editingOn = () => EDITING_AVAILABLE && settings.editing;
+
+export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {
   settings[key] = value;
-  void kvSet('settings', { ...settings });
+  const saved = kvSet('settings', { ...settings });
   listeners.forEach((l) => l(key));
+  return saved;
 }

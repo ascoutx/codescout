@@ -16,6 +16,7 @@ export class Toolbar {
   /** Slot for optional editing actions (export…), filled by editing.ts only when enabled. */
   readonly extra = el('span', 'tb-extra');
   private btns: HTMLButtonElement[] = [];
+  private copyAllBtn: HTMLButtonElement;
   constructor(h: ToolbarHandlers) {
     const mk = (icon: string, label: string, fn: () => void, cls = '') => {
       const b = el('button', `icon-btn ${cls}`, icon);
@@ -32,7 +33,11 @@ export class Toolbar {
       mk(icons.copyAll, 'Копировать весь файл', h.copyAll),
     ];
     this.btns = doc;
+    this.copyAllBtn = doc[3];
     this.root.append(menu, this.title, this.extra, ...doc, mk(icons.settings, 'Настройки', h.settings));
+  }
+  setCopyAllVisible(on: boolean): void {
+    this.copyAllBtn.hidden = !on;
   }
   setDocActionsEnabled(on: boolean): void {
     this.btns.forEach((b) => (b.disabled = !on));

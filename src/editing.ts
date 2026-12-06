@@ -1,5 +1,5 @@
 /**
- * Editing mode. Loaded ONLY when EDITING_ENABLED is true (dynamic import from main.ts):
+ * Editing mode. Loaded ONLY when editing is switched on in Settings (dynamic import from main.ts):
  * autosave to IndexedDB, dirty tracking, export via Web Share / download, and the
  * extra-keys bar above the on-screen keyboard (positioned with visualViewport).
  */
