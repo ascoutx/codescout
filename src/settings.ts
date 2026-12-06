@@ -9,6 +9,7 @@ export interface Settings {
   lineNumbers: boolean;
   fixedLineNumbers: boolean; // keep line numbers pinned during horizontal scroll
   foldGutter: boolean; // fold markers column
+  foldPinned: boolean; // keep the fold column pinned during horizontal scroll
   copyAllButton: boolean; // 'copy whole file' toolbar button
   editing: boolean; // editing mode (off by default)
   theme: ThemeMode;
@@ -22,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lineNumbers: true,
   fixedLineNumbers: true,
   foldGutter: true,
+  foldPinned: true,
   copyAllButton: false,
   editing: false,
   theme: 'system',

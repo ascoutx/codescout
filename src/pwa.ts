@@ -15,6 +15,10 @@ export function initPwa(): void {
       bar.append(btn, later);
       document.body.append(bar);
     },
+    onRegisteredSW(_url, reg) {
+      // look for a new version whenever the app comes back to the foreground
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void reg?.update());
+    },
     onRegisterError(e) {
       console.warn('SW registration failed', e);
     },

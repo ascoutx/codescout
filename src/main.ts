@@ -4,7 +4,7 @@ import { Editor } from './editor';
 import { filesFromDrop, importFiles } from './files';
 import { maybeShowInstallHint } from './install-hint';
 import { langDisplayName } from './languages';
-import { initPwa } from './pwa';
+import { initPwa, isStandalone } from './pwa';
 import { editingOn, loadSettings, onSetting, setSetting, settings } from './settings';
 import { deleteFile, getFile, getText, kvGet, kvSet, listFiles, requestPersistence, touchFile, type FileMeta, type Session } from './storage';
 import { applyTheme, resolveTheme, type ThemeMode, type ThemeName } from './themes';
@@ -351,6 +351,7 @@ function settingsDialog() {
     <label class="field row"><span>Номера строк</span><input type="checkbox" id="ln" ${settings.lineNumbers ? 'checked' : ''}></label>
     <label class="field row sub" id="ln-fixed-row"><span>Не прокручивать с текстом (закрепить)</span><input type="checkbox" id="lnf" ${settings.fixedLineNumbers ? 'checked' : ''}></label>
     <label class="field row"><span>Сворачивание блоков (˅)</span><input type="checkbox" id="fold" ${settings.foldGutter ? 'checked' : ''}></label>
+    <label class="field row sub" id="fold-pin-row"><span>Закрепить колонку сворачивания</span><input type="checkbox" id="foldpin" ${settings.foldPinned ? 'checked' : ''}></label>
     <label class="field row"><span>Кнопка «Копировать весь файл»</span><input type="checkbox" id="cpall" ${settings.copyAllButton ? 'checked' : ''}></label>
     <label class="field row"><span>Редактирование кода</span><input type="checkbox" id="edit" ${settings.editing ? 'checked' : ''}></label>
     <p class="muted">Размер шрифта также меняется щипком в редакторе. Переключение редактирования перезагружает приложение (вкладки сохраняются). Сейчас: ${editingOn() ? 'правка включена' : 'только чтение'}.</p>`;
@@ -370,7 +371,17 @@ function settingsDialog() {
     setSetting('fontSize', parseFloat(fs.value));
   };
   b.querySelector<HTMLInputElement>('#ff')!.onchange = (e) => setSetting('fontFamily', (e.target as HTMLInputElement).value.trim() || settings.fontFamily);
-  b.querySelector<HTMLInputElement>('#fold')!.onchange = (e) => setSetting('foldGutter', (e.target as HTMLInputElement).checked);
+  const foldPin = b.querySelector<HTMLInputElement>('#foldpin')!;
+  const syncFold = () => {
+    foldPin.disabled = !settings.foldGutter;
+    b.querySelector('#fold-pin-row')!.classList.toggle('disabled', !settings.foldGutter);
+  };
+  syncFold();
+  b.querySelector<HTMLInputElement>('#fold')!.onchange = (e) => {
+    setSetting('foldGutter', (e.target as HTMLInputElement).checked);
+    syncFold();
+  };
+  foldPin.onchange = (e) => setSetting('foldPinned', (e.target as HTMLInputElement).checked);
   b.querySelector<HTMLInputElement>('#cpall')!.onchange = (e) => setSetting('copyAllButton', (e.target as HTMLInputElement).checked);
   b.querySelector<HTMLInputElement>('#edit')!.onchange = async (e) => {
     snapshotActive();
@@ -413,7 +424,7 @@ onSetting((k) => {
     updateStatus();
   }
   if (k === 'copyAllButton') toolbar.setCopyAllVisible(settings.copyAllButton);
-  if (k === 'lineNumbers' || k === 'fixedLineNumbers' || k === 'foldGutter') editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers, settings.foldGutter);
+  if (k === 'lineNumbers' || k === 'fixedLineNumbers' || k === 'foldGutter' || k === 'foldPinned') editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers, settings.foldGutter, settings.foldPinned);
   if (k === 'sidebarOpen') applySidebarState();
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => settings.theme === 'system' && applyThemeSetting());
@@ -458,7 +469,7 @@ async function boot() {
   applyThemeSetting();
   editor.setFont(settings.fontSize, settings.fontFamily);
   editor.setWrap(settings.wrap);
-  editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers, settings.foldGutter);
+  editor.setGutters(settings.lineNumbers, settings.fixedLineNumbers, settings.foldGutter, settings.foldPinned);
   void requestPersistence();
   library = await listFiles();
   sidebar.render(library, null);
@@ -498,4 +509,28 @@ async function boot() {
 
 // iOS: keep the layout tied to the visual viewport height changes (rotation) without page zoom
 initPwa();
+if (isStandalone()) initStatusBarTapScroll();
 void boot();
+
+/**
+ * iOS scrolls only the page's own scroll view to the top when the status bar is tapped. The editor
+ * scrolls inside its own element, so in the installed app the document gets a hidden scroll range
+ * (parked at 60px); when iOS throws it to 0 we scroll the editor to the top and park it again.
+ */
+function initStatusBarTapScroll() {
+  document.documentElement.classList.add('doc-scroll');
+  document.body.append(el('div', 'scroll-spacer'));
+  let touching = false;
+  let timer = 0;
+  const park = () => scrollTo(0, 60);
+  addEventListener('touchstart', () => (touching = true), { passive: true });
+  const release = () => setTimeout(() => (touching = false), 150);
+  addEventListener('touchend', release, { passive: true });
+  addEventListener('touchcancel', release, { passive: true });
+  requestAnimationFrame(park);
+  addEventListener('scroll', () => {
+    clearTimeout(timer);
+    if (!touching && scrollY < 20) editor.view.scrollDOM.scrollTo({ top: 0, behavior: 'smooth' });
+    timer = window.setTimeout(park, 400);
+  }, { passive: true });
+}

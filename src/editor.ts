@@ -111,6 +111,7 @@ export class Editor {
   private lineNums = true;
   private fixedGutters = true;
   private foldMarks = true;
+  private foldPinned = true;
   private editComp = new Compartment();
   private wrap = false;
   private large = false;
@@ -130,6 +131,7 @@ export class Editor {
       this.view.dispatch({ effects: addTokens.of({ from, lines }) });
     };
     this.hl.onError = (m) => ev.onHighlightError(m);
+    this.view.scrollDOM.addEventListener('scroll', () => this.view.dom.style.setProperty('--scrollx', `${this.view.scrollDOM.scrollLeft}px`), { passive: true });
     this.initPinchZoom();
     this.initTapCaret();
   }
@@ -173,16 +175,21 @@ export class Editor {
 
   /** Line numbers on/off; `fixed` = gutter stays pinned while scrolling horizontally. */
   private gutterExt(): Extension {
+    // CodeMirror pins all gutters together; an unpinned fold column next to pinned line numbers
+    // is emulated in CSS (.fold-float) by sliding it out with the horizontal scroll offset.
+    const fixed = this.lineNums ? this.fixedGutters : this.foldPinned;
     return [
-      gutters({ fixed: this.fixedGutters }),
-      this.lineNums ? lineNumbers() : [],
+      gutters({ fixed }),
       this.foldMarks ? foldGutter({ openText: '⌄', closedText: '›' }) : [],
+      this.lineNums ? lineNumbers() : [],
     ];
   }
-  setGutters(lineNums: boolean, fixed: boolean, fold: boolean): void {
+  setGutters(lineNums: boolean, fixed: boolean, fold: boolean, foldPinned: boolean): void {
+    this.foldPinned = foldPinned;
     this.lineNums = lineNums;
     this.fixedGutters = fixed;
     this.foldMarks = fold;
+    this.view.dom.classList.toggle('fold-float', fold && lineNums && fixed && !foldPinned);
     this.view.dispatch({ effects: this.gutterComp.reconfigure(this.gutterExt()) });
   }
 
